@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useRetroSound } from '@/hooks/use-retro-sound';
 
 // --- Constants ---
 const CANVAS_WIDTH = 600;
@@ -87,8 +88,11 @@ export default function GalaxianGame() {
   const formationOffsetRef = useRef(0);
   const formationDirectionRef = useRef(1);
 
+  const { playSound } = useRetroSound();
+
   // --- Initialization ---
   const initGame = () => {
+    playSound('start');
     setScore(0);
     setLives(3);
     setGameState('playing');
@@ -201,6 +205,7 @@ export default function GalaxianGame() {
         // Randomly dive
         if (Math.random() < 0.001 + (score / 50000)) { // Difficulty increases with score
             startDive(enemy);
+            if (Math.random() > 0.5) playSound('dive');
         }
       } else if (enemy.state === 'diving') {
         // Simple homing or bezier curve could go here, for now simple swoop
@@ -211,6 +216,7 @@ export default function GalaxianGame() {
         // Shoot at player
         if (Math.random() < 0.02) {
              fireEnemyBullet(enemy);
+             playSound('enemy-shoot');
         }
 
         if (enemy.y > CANVAS_HEIGHT) {
@@ -246,6 +252,7 @@ export default function GalaxianGame() {
                 enemy.active = false;
                 createExplosion(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.color);
                 setScore(s => s + enemy.scoreValue);
+                playSound('explosion');
             }
         });
     });
@@ -317,12 +324,14 @@ export default function GalaxianGame() {
       
       playerRef.current.active = false;
       createExplosion(playerRef.current.x + PLAYER_SIZE/2, playerRef.current.y + PLAYER_SIZE/2, '#00ffff', 20);
+      playSound('explosion');
       
       setLives(prev => {
           const newLives = prev - 1;
           if (newLives <= 0) {
               setGameState('gameover');
               if (score > highScore) setHighScore(score);
+              playSound('gameover');
           } else {
               setTimeout(() => {
                   playerRef.current.active = true;
@@ -455,6 +464,7 @@ export default function GalaxianGame() {
         
         if (e.code === 'Space' && gameState === 'playing' && playerRef.current.active) {
             // Player Shoot
+            playSound('shoot');
             // Limit fire rate? Simple debounce check could go here
             bulletsRef.current.push({
                 x: playerRef.current.x + playerRef.current.width / 2 - BULLET_SIZE/2,
@@ -502,6 +512,7 @@ export default function GalaxianGame() {
 
   const handleMobileFire = () => {
       if (gameState === 'playing' && playerRef.current.active) {
+        playSound('shoot');
         bulletsRef.current.push({
             x: playerRef.current.x + playerRef.current.width / 2 - BULLET_SIZE/2,
             y: playerRef.current.y,
